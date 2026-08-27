@@ -8,7 +8,7 @@ public class IdlResolverTests
     [Fact]
     public void OrdersDependenciesBeforeDependents()
     {
-        var structs = IdlDocument.ParseStrict("""
+        var file = IdlDocument.ParseStrict("""
             struct Line
             {
                 a: Point;
@@ -22,28 +22,28 @@ public class IdlResolverTests
             }
             """);
 
-        var resolved = IdlResolver.Resolve(structs);
+        var resolved = IdlResolver.Resolve(file);
 
-        Assert.Equal(["Point", "Line"], resolved.Select(s => s.Name));
+        Assert.Equal(["Point", "Line"], resolved.Structs.Select(s => s.Name));
     }
 
     [Fact]
     public void ThrowsOnUnknownFieldType()
     {
-        var structs = IdlDocument.ParseStrict("""
+        var file = IdlDocument.ParseStrict("""
             struct S
             {
                 x: DoesNotExist;
             }
             """);
 
-        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(structs));
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
     }
 
     [Fact]
     public void ThrowsOnDuplicateStructName()
     {
-        var structs = IdlDocument.ParseStrict("""
+        var file = IdlDocument.ParseStrict("""
             struct S
             {
                 x: f32;
@@ -55,26 +55,26 @@ public class IdlResolverTests
             }
             """);
 
-        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(structs));
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
     }
 
     [Fact]
     public void ThrowsOnDirectSelfReference()
     {
-        var structs = IdlDocument.ParseStrict("""
+        var file = IdlDocument.ParseStrict("""
             struct S
             {
                 self: S;
             }
             """);
 
-        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(structs));
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
     }
 
     [Fact]
     public void ThrowsOnIndirectCircularReference()
     {
-        var structs = IdlDocument.ParseStrict("""
+        var file = IdlDocument.ParseStrict("""
             struct A
             {
                 b: B;
@@ -86,6 +86,80 @@ public class IdlResolverTests
             }
             """);
 
-        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(structs));
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
+    }
+
+    [Fact]
+    public void ThrowsOnDuplicateFunctionName()
+    {
+        var file = IdlDocument.ParseStrict("""
+            fn add(a: i32) -> i32;
+            fn add(b: i32) -> i32;
+            """);
+
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
+    }
+
+    [Fact]
+    public void ThrowsOnUnknownFunctionParamType()
+    {
+        var file = IdlDocument.ParseStrict("fn add(a: DoesNotExist) -> i32;");
+
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
+    }
+
+    [Fact]
+    public void ThrowsOnUnknownFunctionReturnType()
+    {
+        var file = IdlDocument.ParseStrict("fn add(a: i32) -> DoesNotExist;");
+
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
+    }
+
+    [Fact]
+    public void ThrowsOnUnknownTypeNestedInsideFunctionPointerField()
+    {
+        var file = IdlDocument.ParseStrict("""
+            struct Handlers
+            {
+                on_click: fn*(x: DoesNotExist) -> bool;
+            }
+            """);
+
+        Assert.Throws<IdlSemanticException>(() => IdlResolver.Resolve(file));
+    }
+
+    [Fact]
+    public void AcceptsFunctionReferencingStructType()
+    {
+        var file = IdlDocument.ParseStrict("""
+            struct Point
+            {
+                x: f32;
+            }
+
+            fn make_point() -> Point;
+            """);
+
+        var resolved = IdlResolver.Resolve(file);
+
+        var fn = Assert.Single(resolved.Functions);
+        Assert.Equal(new NamedTypeRef("Point"), fn.ReturnType);
+    }
+
+    [Fact]
+    public void FunctionPointerFieldDoesNotParticipateInStructDependencySort()
+    {
+        var file = IdlDocument.ParseStrict("""
+            struct Handlers
+            {
+                self_ref: fn*() -> Handlers;
+            }
+            """);
+
+        var resolved = IdlResolver.Resolve(file);
+
+        var handlers = Assert.Single(resolved.Structs);
+        Assert.Equal("Handlers", handlers.Name);
     }
 }

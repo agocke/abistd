@@ -5,13 +5,13 @@ namespace Idl.Generator;
 
 public static class IdlDocument
 {
-    public static IReadOnlyList<StructInfo> Parse(string source) => Parse(source, strict: false);
+    public static IdlFile Parse(string source) => Parse(source, strict: false);
 
     /// <summary>Parses <paramref name="source"/>, throwing on any lexer/parser syntax error
     /// instead of silently recovering (ANTLR's default behavior).</summary>
-    public static IReadOnlyList<StructInfo> ParseStrict(string source) => Parse(source, strict: true);
+    public static IdlFile ParseStrict(string source) => Parse(source, strict: true);
 
-    private static IReadOnlyList<StructInfo> Parse(string source, bool strict)
+    private static IdlFile Parse(string source, bool strict)
     {
         var lexer = new IdlLexer(new AntlrInputStream(source));
         var tokens = new CommonTokenStream(lexer);
@@ -27,24 +27,42 @@ public static class IdlDocument
 
         var fileCtx = parser.file();
         var structs = new List<StructInfo>();
+        var functions = new List<FunctionInfo>();
 
         foreach (var decl in fileCtx.declaration())
         {
-            var structDecl = decl.structDecl();
-            if (structDecl is null)
+            if (decl.structDecl() is { } structDecl)
             {
-                continue;
+                var fields = structDecl.field()
+                    .Select(f => new FieldInfo(f.IDENTIFIER().GetText(), ParseType(f.type())))
+                    .ToList();
+
+                structs.Add(new StructInfo(structDecl.IDENTIFIER().GetText(), fields));
             }
-
-            var fields = structDecl.field()
-                .Select(f => new FieldInfo(f.IDENTIFIER().GetText(), f.type().GetText()))
-                .ToList();
-
-            structs.Add(new StructInfo(structDecl.IDENTIFIER().GetText(), fields));
+            else if (decl.fnDecl() is { } fnDecl)
+            {
+                functions.Add(new FunctionInfo(
+                    fnDecl.IDENTIFIER().GetText(),
+                    ParseParams(fnDecl.paramList()),
+                    fnDecl.type() is { } returnType ? ParseType(returnType) : null));
+            }
         }
 
-        return structs;
+        return new IdlFile(structs, functions);
     }
+
+    private static IReadOnlyList<ParamInfo> ParseParams(IdlParser.ParamListContext? paramList)
+        => paramList?.param()
+            .Select(p => new ParamInfo(p.IDENTIFIER().GetText(), ParseType(p.type())))
+            .ToList()
+            ?? [];
+
+    private static TypeRef ParseType(IdlParser.TypeContext ctx)
+        => ctx.IDENTIFIER() is { } identifier
+            ? new NamedTypeRef(identifier.GetText())
+            : new FunctionPointerTypeRef(
+                ParseParams(ctx.paramList()),
+                ctx.type() is { } returnType ? ParseType(returnType) : null);
 }
 
 public sealed class IdlSyntaxException(int line, int column, string message)

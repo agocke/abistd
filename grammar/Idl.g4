@@ -6,6 +6,7 @@ file
 
 declaration
     : structDecl
+    | fnDecl
     ;
 
 structDecl
@@ -16,8 +17,21 @@ field
     : attribute* IDENTIFIER ':' type ';'
     ;
 
+fnDecl
+    : attribute* 'fn' IDENTIFIER '(' paramList? ')' ('->' type)? ';'
+    ;
+
+paramList
+    : param (',' param)*
+    ;
+
+param
+    : attribute* IDENTIFIER ':' type
+    ;
+
 type
     : IDENTIFIER
+    | 'fn' '*' '(' paramList? ')' ('->' type)?
     ;
 
 attribute

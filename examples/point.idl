@@ -9,3 +9,11 @@ struct Line
     a: Point;
     b: Point;
 }
+
+struct Listeners
+{
+    on_move: fn*(p: Point) -> bool;
+}
+
+fn make_point(x: f32, y: f32) -> Point;
+fn log_point(p: Point);

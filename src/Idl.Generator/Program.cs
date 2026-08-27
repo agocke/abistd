@@ -14,10 +14,10 @@ Directory.CreateDirectory(outputDir);
 var stem = Path.GetFileNameWithoutExtension(inputPath);
 var text = File.ReadAllText(inputPath);
 
-IReadOnlyList<StructInfo> structs;
+IdlFile file;
 try
 {
-    structs = IdlResolver.Resolve(IdlDocument.ParseStrict(text));
+    file = IdlResolver.Resolve(IdlDocument.ParseStrict(text));
 }
 catch (Exception ex) when (ex is IdlSyntaxException or IdlSemanticException)
 {
@@ -27,8 +27,8 @@ catch (Exception ex) when (ex is IdlSyntaxException or IdlSemanticException)
 
 var headerGuard = stem.ToUpperInvariant().Replace('-', '_').Replace('.', '_') + "_H";
 
-File.WriteAllText(Path.Combine(outputDir, $"{stem}.h"), CGenerator.Generate(structs, headerGuard));
-File.WriteAllText(Path.Combine(outputDir, $"{stem}.cs"), CSharpGenerator.Generate(structs));
-File.WriteAllText(Path.Combine(outputDir, $"{stem}.rs"), RustGenerator.Generate(structs));
+File.WriteAllText(Path.Combine(outputDir, $"{stem}.h"), CGenerator.Generate(file, headerGuard));
+File.WriteAllText(Path.Combine(outputDir, $"{stem}.cs"), CSharpGenerator.Generate(file, stem));
+File.WriteAllText(Path.Combine(outputDir, $"{stem}.rs"), RustGenerator.Generate(file));
 
 return 0;

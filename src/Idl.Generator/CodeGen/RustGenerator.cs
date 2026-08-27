@@ -4,13 +4,14 @@ namespace Idl.Generator.CodeGen;
 
 public static class RustGenerator
 {
-    public static string Generate(IReadOnlyList<StructInfo> structs)
+    public static string Generate(IdlFile file)
     {
         var sb = new StringBuilder();
+        var wroteAnything = false;
 
-        for (var i = 0; i < structs.Count; i++)
+        for (var i = 0; i < file.Structs.Count; i++)
         {
-            var s = structs[i];
+            var s = file.Structs[i];
             if (i > 0)
             {
                 sb.AppendLine();
@@ -23,12 +24,42 @@ public static class RustGenerator
                 sb.AppendLine($"    pub {field.Name}: {MapType(field.Type)},");
             }
             sb.AppendLine("}");
+            wroteAnything = true;
+        }
+
+        if (file.Functions.Count > 0)
+        {
+            if (wroteAnything)
+            {
+                sb.AppendLine();
+            }
+
+            sb.AppendLine("extern \"C\" {");
+            foreach (var fn in file.Functions)
+            {
+                var parameters = string.Join(", ", fn.Params.Select(p => $"{p.Name}: {MapType(p.Type)}"));
+                sb.AppendLine($"    pub fn {fn.Name}({parameters}){ReturnSuffix(fn.ReturnType)};");
+            }
+            sb.AppendLine("}");
         }
 
         return sb.ToString();
     }
 
-    private static string MapType(string type) => type switch
+    /// <summary>Function-pointer types always carry <c>extern "C"</c> — Rust's bare <c>fn(...)</c>
+    /// type uses an unspecified calling convention, which would silently break ABI compatibility
+    /// with the <c>#[repr(C)]</c> struct the pointer is embedded in.</summary>
+    private static string MapType(TypeRef type) => type switch
+    {
+        NamedTypeRef named => MapPrimitive(named.Name),
+        FunctionPointerTypeRef fnPtr =>
+            $"extern \"C\" fn({string.Join(", ", fnPtr.Params.Select(p => MapType(p.Type)))}){ReturnSuffix(fnPtr.ReturnType)}",
+        _ => throw new NotSupportedException($"unknown type ref '{type.GetType()}'"),
+    };
+
+    private static string ReturnSuffix(TypeRef? returnType) => returnType is null ? "" : $" -> {MapType(returnType)}";
+
+    private static string MapPrimitive(string type) => type switch
     {
         "i8" => "i8",
         "i16" => "i16",

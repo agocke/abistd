@@ -9,7 +9,7 @@ public class CGeneratorTests
     [Fact]
     public void GeneratesHeaderGuardAndStdintInclude()
     {
-        var output = CGenerator.Generate([], "POINT_H");
+        var output = CGenerator.Generate(new IdlFile([], []), "POINT_H");
 
         Assert.Contains("#ifndef POINT_H", output);
         Assert.Contains("#define POINT_H", output);
@@ -21,9 +21,9 @@ public class CGeneratorTests
     public void OnlyIncludesStdboolWhenBoolFieldPresent()
     {
         var withoutBool = CGenerator.Generate(
-            [new StructInfo("S", [new FieldInfo("x", "f32")])], "H");
+            new IdlFile([new StructInfo("S", [new FieldInfo("x", new NamedTypeRef("f32"))])], []), "H");
         var withBool = CGenerator.Generate(
-            [new StructInfo("S", [new FieldInfo("x", "bool")])], "H");
+            new IdlFile([new StructInfo("S", [new FieldInfo("x", new NamedTypeRef("bool"))])], []), "H");
 
         Assert.DoesNotContain("stdbool.h", withoutBool);
         Assert.Contains("#include <stdbool.h>", withBool);
@@ -33,10 +33,10 @@ public class CGeneratorTests
     public void MapsPrimitiveTypesToFixedWidthCTypes()
     {
         var output = CGenerator.Generate(
-            [new StructInfo("S", [
-                new FieldInfo("a", "i8"), new FieldInfo("b", "u32"),
-                new FieldInfo("c", "f64"), new FieldInfo("d", "bool"),
-            ])], "H");
+            new IdlFile([new StructInfo("S", [
+                new FieldInfo("a", new NamedTypeRef("i8")), new FieldInfo("b", new NamedTypeRef("u32")),
+                new FieldInfo("c", new NamedTypeRef("f64")), new FieldInfo("d", new NamedTypeRef("bool")),
+            ])], []), "H");
 
         Assert.Contains("int8_t a;", output);
         Assert.Contains("uint32_t b;", output);
@@ -48,7 +48,7 @@ public class CGeneratorTests
     public void EmitsStructReferenceFieldsByValueUsingStructName()
     {
         var output = CGenerator.Generate(
-            [new StructInfo("Line", [new FieldInfo("a", "Point")])], "H");
+            new IdlFile([new StructInfo("Line", [new FieldInfo("a", new NamedTypeRef("Point"))])], []), "H");
 
         Assert.Contains("Point a;", output);
     }
@@ -72,5 +72,40 @@ public class CGeneratorTests
 
         Assert.True(output.IndexOf("typedef struct Point", StringComparison.Ordinal)
             < output.IndexOf("typedef struct Line", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EmitsFunctionPrototype()
+    {
+        var output = CGenerator.Generate(
+            new IdlFile([], [new FunctionInfo("add",
+                [new ParamInfo("a", new NamedTypeRef("i32")), new ParamInfo("b", new NamedTypeRef("i32"))],
+                new NamedTypeRef("i32"))]),
+            "H");
+
+        Assert.Contains("int32_t add(int32_t a, int32_t b);", output);
+    }
+
+    [Fact]
+    public void EmitsVoidReturnAndVoidParamListForZeroParamFunction()
+    {
+        var output = CGenerator.Generate(
+            new IdlFile([], [new FunctionInfo("tick", [], null)]), "H");
+
+        Assert.Contains("void tick(void);", output);
+    }
+
+    [Fact]
+    public void EmitsFunctionPointerFieldAsCDeclarator()
+    {
+        var output = CGenerator.Generate(
+            new IdlFile([new StructInfo("Handlers", [
+                new FieldInfo("on_click", new FunctionPointerTypeRef(
+                    [new ParamInfo("x", new NamedTypeRef("i32")), new ParamInfo("y", new NamedTypeRef("i32"))],
+                    new NamedTypeRef("bool"))),
+            ])], []),
+            "H");
+
+        Assert.Contains("bool (*on_click)(int32_t x, int32_t y);", output);
     }
 }

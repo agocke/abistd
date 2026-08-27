@@ -14,12 +14,12 @@ public class IdlDocumentTests
                 x: f32;
                 y: f32;
             }
-            """);
+            """).Structs;
 
         var point = Assert.Single(structs);
         Assert.Equal("Point", point.Name);
         Assert.Equal(
-            [new FieldInfo("x", "f32"), new FieldInfo("y", "f32")],
+            [new FieldInfo("x", new NamedTypeRef("f32")), new FieldInfo("y", new NamedTypeRef("f32"))],
             point.Fields);
     }
 
@@ -38,13 +38,13 @@ public class IdlDocumentTests
                 a: Point;
                 b: Point;
             }
-            """);
+            """).Structs;
 
         Assert.Equal(2, structs.Count);
 
         var line = structs.Single(s => s.Name == "Line");
         Assert.Equal(
-            [new FieldInfo("a", "Point"), new FieldInfo("b", "Point")],
+            [new FieldInfo("a", new NamedTypeRef("Point")), new FieldInfo("b", new NamedTypeRef("Point"))],
             line.Fields);
     }
 
@@ -63,7 +63,7 @@ public class IdlDocumentTests
                 x: f32;
                 y: f32;
             }
-            """);
+            """).Structs;
 
         Assert.Equal(2, structs.Count);
         Assert.Contains(structs, s => s.Name == "Point");
@@ -77,7 +77,7 @@ public class IdlDocumentTests
             struct Empty
             {
             }
-            """);
+            """).Structs;
 
         var empty = Assert.Single(structs);
         Assert.Equal("Empty", empty.Name);
@@ -103,11 +103,11 @@ public class IdlDocumentTests
             {
                 value: {{primitive}};
             }
-            """);
+            """).Structs;
 
         var s = Assert.Single(structs);
         var field = Assert.Single(s.Fields);
-        Assert.Equal(primitive, field.Type);
+        Assert.Equal(new NamedTypeRef(primitive), field.Type);
     }
 
     [Fact]
@@ -122,13 +122,13 @@ public class IdlDocumentTests
                 [Foo]
                 x: f32;
             }
-            """);
+            """).Structs;
 
         var point = Assert.Single(structs);
         Assert.Equal("Point", point.Name);
         var field = Assert.Single(point.Fields);
         Assert.Equal("x", field.Name);
-        Assert.Equal("f32", field.Type);
+        Assert.Equal(new NamedTypeRef("f32"), field.Type);
     }
 
     [Theory]
@@ -146,8 +146,106 @@ public class IdlDocumentTests
             struct S
             {
             }
-            """);
+            """).Structs;
 
         Assert.Single(structs);
+    }
+
+    [Fact]
+    public void ParsesFunctionWithParamsAndReturnType()
+    {
+        var functions = IdlDocument.Parse("fn add(a: i32, b: i32) -> i32;").Functions;
+
+        var add = Assert.Single(functions);
+        Assert.Equal("add", add.Name);
+        Assert.Equal(
+            [new ParamInfo("a", new NamedTypeRef("i32")), new ParamInfo("b", new NamedTypeRef("i32"))],
+            add.Params);
+        Assert.Equal(new NamedTypeRef("i32"), add.ReturnType);
+    }
+
+    [Fact]
+    public void ParsesVoidFunctionWithNoReturnType()
+    {
+        var functions = IdlDocument.Parse("fn log(message: i32);").Functions;
+
+        var log = Assert.Single(functions);
+        Assert.Null(log.ReturnType);
+    }
+
+    [Fact]
+    public void ParsesZeroParamFunction()
+    {
+        var functions = IdlDocument.Parse("fn tick();").Functions;
+
+        var tick = Assert.Single(functions);
+        Assert.Empty(tick.Params);
+    }
+
+    [Fact]
+    public void ParsesAttributeOnFnAndParam()
+    {
+        var functions = IdlDocument.ParseStrict("""
+            [Foo]
+            fn add([Bar] a: i32) -> i32;
+            """).Functions;
+
+        var add = Assert.Single(functions);
+        var param = Assert.Single(add.Params);
+        Assert.Equal("a", param.Name);
+    }
+
+    [Fact]
+    public void ParsesFunctionPointerFieldWithParamsAndReturnType()
+    {
+        var structs = IdlDocument.Parse("""
+            struct Handlers
+            {
+                on_click: fn*(x: i32, y: i32) -> bool;
+            }
+            """).Structs;
+
+        var field = Assert.Single(Assert.Single(structs).Fields);
+        var fnPtr = Assert.IsType<FunctionPointerTypeRef>(field.Type);
+        Assert.Equal(
+            [new ParamInfo("x", new NamedTypeRef("i32")), new ParamInfo("y", new NamedTypeRef("i32"))],
+            fnPtr.Params);
+        Assert.Equal(new NamedTypeRef("bool"), fnPtr.ReturnType);
+    }
+
+    [Fact]
+    public void ParsesVoidFunctionPointerFieldWithNoParamsOrReturnType()
+    {
+        var structs = IdlDocument.Parse("""
+            struct Handlers
+            {
+                on_close: fn*();
+            }
+            """).Structs;
+
+        var field = Assert.Single(Assert.Single(structs).Fields);
+        var fnPtr = Assert.IsType<FunctionPointerTypeRef>(field.Type);
+        Assert.Empty(fnPtr.Params);
+        Assert.Null(fnPtr.ReturnType);
+    }
+
+    [Fact]
+    public void ParsesFunctionPointerReturningFunctionPointer()
+    {
+        var structs = IdlDocument.Parse("""
+            struct Handlers
+            {
+                get_handler: fn*() -> fn*(x: i32) -> bool;
+            }
+            """).Structs;
+
+        var field = Assert.Single(Assert.Single(structs).Fields);
+        var outer = Assert.IsType<FunctionPointerTypeRef>(field.Type);
+        Assert.Empty(outer.Params);
+        var inner = Assert.IsType<FunctionPointerTypeRef>(outer.ReturnType);
+        var param = Assert.Single(inner.Params);
+        Assert.Equal("x", param.Name);
+        Assert.Equal(new NamedTypeRef("i32"), param.Type);
+        Assert.Equal(new NamedTypeRef("bool"), inner.ReturnType);
     }
 }
