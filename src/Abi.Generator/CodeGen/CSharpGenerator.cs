@@ -1,10 +1,10 @@
 using System.Text;
 
-namespace Idl.Generator.CodeGen;
+namespace Abi.Generator.CodeGen;
 
 public static class CSharpGenerator
 {
-    public static string Generate(IdlFile file, string libraryName)
+    public static string Generate(AbiFile file, string libraryName)
     {
         var sb = new StringBuilder();
         sb.AppendLine("using System.Runtime.InteropServices;");
@@ -76,6 +76,6 @@ public static class CSharpGenerator
         "f32" => "float",
         "f64" => "double",
         "bool" => "bool",
-        _ => type, // struct reference, validated by IdlResolver
+        _ => type, // struct reference, validated by AbiResolver
     };
 }

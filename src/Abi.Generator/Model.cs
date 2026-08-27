@@ -1,4 +1,4 @@
-namespace Idl.Generator;
+namespace Abi.Generator;
 
 public abstract record TypeRef;
 
@@ -16,4 +16,4 @@ public sealed record ParamInfo(string Name, TypeRef Type);
 /// A top-level `fn` declaration. A null <see cref="ReturnType"/> means void.
 public sealed record FunctionInfo(string Name, IReadOnlyList<ParamInfo> Params, TypeRef? ReturnType);
 
-public sealed record IdlFile(IReadOnlyList<StructInfo> Structs, IReadOnlyList<FunctionInfo> Functions);
+public sealed record AbiFile(IReadOnlyList<StructInfo> Structs, IReadOnlyList<FunctionInfo> Functions);

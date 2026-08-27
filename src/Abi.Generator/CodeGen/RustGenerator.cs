@@ -1,10 +1,10 @@
 using System.Text;
 
-namespace Idl.Generator.CodeGen;
+namespace Abi.Generator.CodeGen;
 
 public static class RustGenerator
 {
-    public static string Generate(IdlFile file)
+    public static string Generate(AbiFile file)
     {
         var sb = new StringBuilder();
         var wroteAnything = false;
@@ -72,6 +72,6 @@ public static class RustGenerator
         "f32" => "f32",
         "f64" => "f64",
         "bool" => "bool",
-        _ => type, // struct reference, validated by IdlResolver
+        _ => type, // struct reference, validated by AbiResolver
     };
 }

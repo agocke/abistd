@@ -1,14 +1,14 @@
 using NXTest;
 using Xunit;
 
-namespace Idl.Generator.Tests;
+namespace Abi.Generator.Tests;
 
-public class IdlDocumentTests
+public class AbiDocumentTests
 {
     [Fact]
     public void ParsesSingleStructWithPrimitiveFields()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Point
             {
                 x: f32;
@@ -26,7 +26,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesStructReferencingAnotherStructByName()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Point
             {
                 x: f32;
@@ -51,7 +51,7 @@ public class IdlDocumentTests
     [Fact]
     public void AllowsForwardReferenceToStructDeclaredLater()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Line
             {
                 a: Point;
@@ -73,7 +73,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesEmptyStruct()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Empty
             {
             }
@@ -98,7 +98,7 @@ public class IdlDocumentTests
     [InlineData("bool")]
     public void ParsesAllFixedWidthPrimitiveTypes(string primitive)
     {
-        var structs = IdlDocument.Parse($$"""
+        var structs = AbiDocument.Parse($$"""
             struct S
             {
                 value: {{primitive}};
@@ -115,7 +115,7 @@ public class IdlDocumentTests
     {
         // Attributes are grammar-level only right now (no semantic effect),
         // so this asserts they don't break parsing of the underlying struct/field.
-        var structs = IdlDocument.ParseStrict("""
+        var structs = AbiDocument.ParseStrict("""
             [Layout(Packed)]
             struct Point
             {
@@ -141,7 +141,7 @@ public class IdlDocumentTests
     [InlineData("[Foo(name: 1, Bar)]")]
     public void ParsesAttributeArgumentForms(string attribute)
     {
-        var structs = IdlDocument.ParseStrict($$"""
+        var structs = AbiDocument.ParseStrict($$"""
             {{attribute}}
             struct S
             {
@@ -154,7 +154,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesFunctionWithParamsAndReturnType()
     {
-        var functions = IdlDocument.Parse("fn add(a: i32, b: i32) -> i32;").Functions;
+        var functions = AbiDocument.Parse("fn add(a: i32, b: i32) -> i32;").Functions;
 
         var add = Assert.Single(functions);
         Assert.Equal("add", add.Name);
@@ -167,7 +167,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesVoidFunctionWithNoReturnType()
     {
-        var functions = IdlDocument.Parse("fn log(message: i32);").Functions;
+        var functions = AbiDocument.Parse("fn log(message: i32);").Functions;
 
         var log = Assert.Single(functions);
         Assert.Null(log.ReturnType);
@@ -176,7 +176,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesZeroParamFunction()
     {
-        var functions = IdlDocument.Parse("fn tick();").Functions;
+        var functions = AbiDocument.Parse("fn tick();").Functions;
 
         var tick = Assert.Single(functions);
         Assert.Empty(tick.Params);
@@ -185,7 +185,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesAttributeOnFnAndParam()
     {
-        var functions = IdlDocument.ParseStrict("""
+        var functions = AbiDocument.ParseStrict("""
             [Foo]
             fn add([Bar] a: i32) -> i32;
             """).Functions;
@@ -198,7 +198,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesFunctionPointerFieldWithParamsAndReturnType()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Handlers
             {
                 on_click: fn*(x: i32, y: i32) -> bool;
@@ -216,7 +216,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesVoidFunctionPointerFieldWithNoParamsOrReturnType()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Handlers
             {
                 on_close: fn*();
@@ -232,7 +232,7 @@ public class IdlDocumentTests
     [Fact]
     public void ParsesFunctionPointerReturningFunctionPointer()
     {
-        var structs = IdlDocument.Parse("""
+        var structs = AbiDocument.Parse("""
             struct Handlers
             {
                 get_handler: fn*() -> fn*(x: i32) -> bool;

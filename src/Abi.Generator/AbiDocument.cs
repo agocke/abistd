@@ -1,21 +1,21 @@
 using Antlr4.Runtime;
-using Idl.Generator.Parsing;
+using Abi.Generator.Parsing;
 
-namespace Idl.Generator;
+namespace Abi.Generator;
 
-public static class IdlDocument
+public static class AbiDocument
 {
-    public static IdlFile Parse(string source) => Parse(source, strict: false);
+    public static AbiFile Parse(string source) => Parse(source, strict: false);
 
     /// <summary>Parses <paramref name="source"/>, throwing on any lexer/parser syntax error
     /// instead of silently recovering (ANTLR's default behavior).</summary>
-    public static IdlFile ParseStrict(string source) => Parse(source, strict: true);
+    public static AbiFile ParseStrict(string source) => Parse(source, strict: true);
 
-    private static IdlFile Parse(string source, bool strict)
+    private static AbiFile Parse(string source, bool strict)
     {
-        var lexer = new IdlLexer(new AntlrInputStream(source));
+        var lexer = new AbiLexer(new AntlrInputStream(source));
         var tokens = new CommonTokenStream(lexer);
-        var parser = new IdlParser(tokens);
+        var parser = new AbiParser(tokens);
 
         if (strict)
         {
@@ -48,16 +48,16 @@ public static class IdlDocument
             }
         }
 
-        return new IdlFile(structs, functions);
+        return new AbiFile(structs, functions);
     }
 
-    private static IReadOnlyList<ParamInfo> ParseParams(IdlParser.ParamListContext? paramList)
+    private static IReadOnlyList<ParamInfo> ParseParams(AbiParser.ParamListContext? paramList)
         => paramList?.param()
             .Select(p => new ParamInfo(p.IDENTIFIER().GetText(), ParseType(p.type())))
             .ToList()
             ?? [];
 
-    private static TypeRef ParseType(IdlParser.TypeContext ctx)
+    private static TypeRef ParseType(AbiParser.TypeContext ctx)
         => ctx.IDENTIFIER() is { } identifier
             ? new NamedTypeRef(identifier.GetText())
             : new FunctionPointerTypeRef(
@@ -65,7 +65,7 @@ public static class IdlDocument
                 ctx.type() is { } returnType ? ParseType(returnType) : null);
 }
 
-public sealed class IdlSyntaxException(int line, int column, string message)
+public sealed class AbiSyntaxException(int line, int column, string message)
     : Exception($"line {line}:{column} {message}");
 
 file sealed class ThrowingErrorListener : IAntlrErrorListener<int>, IAntlrErrorListener<IToken>
@@ -74,9 +74,9 @@ file sealed class ThrowingErrorListener : IAntlrErrorListener<int>, IAntlrErrorL
 
     public void SyntaxError(TextWriter output, IRecognizer recognizer, int offendingSymbol,
         int line, int charPositionInLine, string msg, RecognitionException e)
-        => throw new IdlSyntaxException(line, charPositionInLine, msg);
+        => throw new AbiSyntaxException(line, charPositionInLine, msg);
 
     public void SyntaxError(TextWriter output, IRecognizer recognizer, IToken offendingSymbol,
         int line, int charPositionInLine, string msg, RecognitionException e)
-        => throw new IdlSyntaxException(line, charPositionInLine, msg);
+        => throw new AbiSyntaxException(line, charPositionInLine, msg);
 }

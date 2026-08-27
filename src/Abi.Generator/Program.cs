@@ -1,9 +1,9 @@
-using Idl.Generator;
-using Idl.Generator.CodeGen;
+using Abi.Generator;
+using Abi.Generator.CodeGen;
 
 if (args.Length is not (1 or 2))
 {
-    Console.Error.WriteLine("usage: idlc <path-to-idl-file> [output-dir]");
+    Console.Error.WriteLine("usage: abigen <path-to-abi-file> [output-dir]");
     return 1;
 }
 
@@ -14,12 +14,12 @@ Directory.CreateDirectory(outputDir);
 var stem = Path.GetFileNameWithoutExtension(inputPath);
 var text = File.ReadAllText(inputPath);
 
-IdlFile file;
+AbiFile file;
 try
 {
-    file = IdlResolver.Resolve(IdlDocument.ParseStrict(text));
+    file = AbiResolver.Resolve(AbiDocument.ParseStrict(text));
 }
-catch (Exception ex) when (ex is IdlSyntaxException or IdlSemanticException)
+catch (Exception ex) when (ex is AbiSyntaxException or AbiSemanticException)
 {
     Console.Error.WriteLine($"error: {ex.Message}");
     return 1;

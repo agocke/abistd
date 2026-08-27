@@ -7,7 +7,15 @@
     <Nullable>enable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishAot>true</PublishAot>
-    <RootNamespace>Idl.Generator</RootNamespace>
+    <RootNamespace>Abi.Generator</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>abigen</ToolCommandName>
+    <PackageId>abigen</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Generates C, C#, and Rust bindings from an ABI description (.abi) file.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,8 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Antlr4 Include="../../grammar/Idl.g4">
-      <Package>Idl.Generator.Parsing</Package>
+    <Antlr4 Include="../../grammar/Abi.g4">
+      <Package>Abi.Generator.Parsing</Package>
       <Visitor>true</Visitor>
       <Listener>false</Listener>
     </Antlr4>

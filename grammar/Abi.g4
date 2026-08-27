@@ -1,4 +1,4 @@
-grammar Idl;
+grammar Abi;
 
 file
     : declaration* EOF

@@ -1,15 +1,15 @@
-using Idl.Generator.CodeGen;
+using Abi.Generator.CodeGen;
 using NXTest;
 using Xunit;
 
-namespace Idl.Generator.Tests.CodeGen;
+namespace Abi.Generator.Tests.CodeGen;
 
 public class RustGeneratorTests
 {
     [Fact]
     public void EmitsReprCStruct()
     {
-        var output = RustGenerator.Generate(new IdlFile(
+        var output = RustGenerator.Generate(new AbiFile(
             [new StructInfo("Point", [new FieldInfo("x", new NamedTypeRef("f32")), new FieldInfo("y", new NamedTypeRef("f32"))])],
             []));
 
@@ -21,7 +21,7 @@ public class RustGeneratorTests
     [Fact]
     public void MapsPrimitiveTypesToRustTypes()
     {
-        var output = RustGenerator.Generate(new IdlFile(
+        var output = RustGenerator.Generate(new AbiFile(
             [new StructInfo("S", [
                 new FieldInfo("a", new NamedTypeRef("i8")), new FieldInfo("b", new NamedTypeRef("u32")),
                 new FieldInfo("c", new NamedTypeRef("bool")),
@@ -36,7 +36,7 @@ public class RustGeneratorTests
     [Fact]
     public void EmitsStructReferenceFieldsByValueUsingStructName()
     {
-        var output = RustGenerator.Generate(new IdlFile(
+        var output = RustGenerator.Generate(new AbiFile(
             [new StructInfo("Line", [new FieldInfo("a", new NamedTypeRef("Point"))])],
             []));
 
@@ -46,7 +46,7 @@ public class RustGeneratorTests
     [Fact]
     public void EmitsFunctionsInsideExternCBlock()
     {
-        var output = RustGenerator.Generate(new IdlFile([], [new FunctionInfo("add",
+        var output = RustGenerator.Generate(new AbiFile([], [new FunctionInfo("add",
             [new ParamInfo("a", new NamedTypeRef("i32")), new ParamInfo("b", new NamedTypeRef("i32"))],
             new NamedTypeRef("i32"))]));
 
@@ -57,7 +57,7 @@ public class RustGeneratorTests
     [Fact]
     public void EmitsVoidFunctionWithNoArrow()
     {
-        var output = RustGenerator.Generate(new IdlFile([], [new FunctionInfo("log",
+        var output = RustGenerator.Generate(new AbiFile([], [new FunctionInfo("log",
             [new ParamInfo("message", new NamedTypeRef("i32"))], null)]));
 
         Assert.Contains("pub fn log(message: i32);", output);
@@ -67,7 +67,7 @@ public class RustGeneratorTests
     [Fact]
     public void EmitsFunctionPointerFieldAsExternCFnType()
     {
-        var output = RustGenerator.Generate(new IdlFile(
+        var output = RustGenerator.Generate(new AbiFile(
             [new StructInfo("Handlers", [
                 new FieldInfo("on_click", new FunctionPointerTypeRef(
                     [new ParamInfo("x", new NamedTypeRef("i32")), new ParamInfo("y", new NamedTypeRef("i32"))],

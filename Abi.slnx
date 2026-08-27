@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Abi.Generator/Abi.Generator.csproj" />
+  </Folder>
+</Solution>

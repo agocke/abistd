@@ -1,15 +1,15 @@
-using Idl.Generator.CodeGen;
+using Abi.Generator.CodeGen;
 using NXTest;
 using Xunit;
 
-namespace Idl.Generator.Tests.CodeGen;
+namespace Abi.Generator.Tests.CodeGen;
 
 public class CSharpGeneratorTests
 {
     [Fact]
     public void EmitsSequentialLayoutStruct()
     {
-        var output = CSharpGenerator.Generate(new IdlFile(
+        var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("Point", [new FieldInfo("x", new NamedTypeRef("f32")), new FieldInfo("y", new NamedTypeRef("f32"))])],
             []),
             "point");
@@ -23,7 +23,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void MapsPrimitiveTypesToClrTypes()
     {
-        var output = CSharpGenerator.Generate(new IdlFile(
+        var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("S", [
                 new FieldInfo("a", new NamedTypeRef("i8")), new FieldInfo("b", new NamedTypeRef("u32")),
                 new FieldInfo("c", new NamedTypeRef("f64")),
@@ -39,7 +39,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void MarksBoolFieldsWithExplicitOneByteMarshaling()
     {
-        var output = CSharpGenerator.Generate(new IdlFile(
+        var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("S", [new FieldInfo("flag", new NamedTypeRef("bool"))])],
             []),
             "s");
@@ -51,7 +51,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void EmitsStructReferenceFieldsByValueUsingStructName()
     {
-        var output = CSharpGenerator.Generate(new IdlFile(
+        var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("Line", [new FieldInfo("a", new NamedTypeRef("Point"))])],
             []),
             "line");
@@ -62,7 +62,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void EmitsDllImportForFunction()
     {
-        var output = CSharpGenerator.Generate(new IdlFile([], [new FunctionInfo("add",
+        var output = CSharpGenerator.Generate(new AbiFile([], [new FunctionInfo("add",
             [new ParamInfo("a", new NamedTypeRef("i32")), new ParamInfo("b", new NamedTypeRef("i32"))],
             new NamedTypeRef("i32"))]),
             "mylib");
@@ -74,7 +74,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void EmitsVoidReturnForVoidFunction()
     {
-        var output = CSharpGenerator.Generate(new IdlFile([], [new FunctionInfo("log",
+        var output = CSharpGenerator.Generate(new AbiFile([], [new FunctionInfo("log",
             [new ParamInfo("message", new NamedTypeRef("i32"))], null)]),
             "mylib");
 
@@ -84,7 +84,7 @@ public class CSharpGeneratorTests
     [Fact]
     public void EmitsFunctionPointerFieldAsUnmanagedDelegatePointer()
     {
-        var output = CSharpGenerator.Generate(new IdlFile(
+        var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("Handlers", [
                 new FieldInfo("on_click", new FunctionPointerTypeRef(
                     [new ParamInfo("x", new NamedTypeRef("i32")), new ParamInfo("y", new NamedTypeRef("i32"))],

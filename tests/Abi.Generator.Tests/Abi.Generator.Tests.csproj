@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <RootNamespace>Idl.Generator.Tests</RootNamespace>
+    <RootNamespace>Abi.Generator.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Idl.Generator/Idl.Generator.csproj" />
+    <ProjectReference Include="../../src/Abi.Generator/Abi.Generator.csproj" />
   </ItemGroup>
 
 </Project>

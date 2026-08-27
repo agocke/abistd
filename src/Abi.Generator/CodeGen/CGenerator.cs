@@ -1,10 +1,10 @@
 using System.Text;
 
-namespace Idl.Generator.CodeGen;
+namespace Abi.Generator.CodeGen;
 
 public static class CGenerator
 {
-    public static string Generate(IdlFile file, string headerGuard)
+    public static string Generate(AbiFile file, string headerGuard)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"#ifndef {headerGuard}");
@@ -55,7 +55,7 @@ public static class CGenerator
             ? "void"
             : string.Join(", ", parameters.Select(p => Declare(p.Type, p.Name)));
 
-    private static bool UsesBool(IdlFile file)
+    private static bool UsesBool(AbiFile file)
         => file.Structs.SelectMany(s => s.Fields).Any(f => TypeUsesBool(f.Type))
         || file.Functions.Any(fn =>
             fn.Params.Any(p => TypeUsesBool(p.Type)) || (fn.ReturnType is { } r && TypeUsesBool(r)));
@@ -81,6 +81,6 @@ public static class CGenerator
         "f32" => "float",
         "f64" => "double",
         "bool" => "bool",
-        _ => type, // struct reference, validated by IdlResolver
+        _ => type, // struct reference, validated by AbiResolver
     };
 }

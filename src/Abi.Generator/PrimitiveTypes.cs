@@ -1,4 +1,4 @@
-namespace Idl.Generator;
+namespace Abi.Generator;
 
 public static class PrimitiveTypes
 {
