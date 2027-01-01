@@ -34,17 +34,26 @@ public static class AbiDocument
             if (decl.structDecl() is { } structDecl)
             {
                 var fields = structDecl.field()
-                    .Select(f => new FieldInfo(f.IDENTIFIER().GetText(), ParseType(f.type())))
+                    .Select(f => new FieldInfo(f.IDENTIFIER().GetText(), ParseType(f.type()))
+                    {
+                        Attributes = ParseAttributes(f.attribute()),
+                    })
                     .ToList();
 
-                structs.Add(new StructInfo(structDecl.IDENTIFIER().GetText(), fields));
+                structs.Add(new StructInfo(structDecl.IDENTIFIER().GetText(), fields)
+                {
+                    Attributes = ParseAttributes(structDecl.attribute()),
+                });
             }
             else if (decl.fnDecl() is { } fnDecl)
             {
                 functions.Add(new FunctionInfo(
                     fnDecl.IDENTIFIER().GetText(),
                     ParseParams(fnDecl.paramList()),
-                    fnDecl.type() is { } returnType ? ParseType(returnType) : null));
+                    fnDecl.type() is { } returnType ? ParseType(returnType) : null)
+                {
+                    Attributes = ParseAttributes(fnDecl.attribute()),
+                });
             }
         }
 
@@ -53,9 +62,15 @@ public static class AbiDocument
 
     private static IReadOnlyList<ParamInfo> ParseParams(AbiParser.ParamListContext? paramList)
         => paramList?.param()
-            .Select(p => new ParamInfo(p.IDENTIFIER().GetText(), ParseType(p.type())))
+            .Select(p => new ParamInfo(p.IDENTIFIER().GetText(), ParseType(p.type()))
+            {
+                Attributes = ParseAttributes(p.attribute()),
+            })
             .ToList()
             ?? [];
+
+    private static IReadOnlyList<AttributeInfo> ParseAttributes(AbiParser.AttributeContext[] attributes)
+        => attributes.Select(a => new AttributeInfo(a.IDENTIFIER().GetText())).ToArray();
 
     private static TypeRef ParseType(AbiParser.TypeContext ctx)
         => ctx.IDENTIFIER() is { } identifier

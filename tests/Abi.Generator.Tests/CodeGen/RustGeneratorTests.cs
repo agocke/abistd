@@ -50,7 +50,7 @@ public class RustGeneratorTests
             [new ParamInfo("a", new NamedTypeRef("i32")), new ParamInfo("b", new NamedTypeRef("i32"))],
             new NamedTypeRef("i32"))]));
 
-        Assert.Contains("extern \"C\" {", output);
+        Assert.Contains("unsafe extern \"C\" {", output);
         Assert.Contains("pub fn add(a: i32, b: i32) -> i32;", output);
     }
 

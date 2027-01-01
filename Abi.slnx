@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/Abi.Generator/Abi.Generator.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Abi.Generator.Tests/Abi.Generator.Tests.csproj" />
+    <Project Path="tests/Abi.Interop.Tests/Abi.Interop.Tests.csproj" />
+  </Folder>
 </Solution>

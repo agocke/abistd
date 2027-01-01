@@ -113,8 +113,7 @@ public class AbiDocumentTests
     [Fact]
     public void ParsesAttributeOnStructAndField()
     {
-        // Attributes are grammar-level only right now (no semantic effect),
-        // so this asserts they don't break parsing of the underlying struct/field.
+        // No attributes are defined yet; AbiResolver rejects them, but the parser keeps them.
         var structs = AbiDocument.ParseStrict("""
             [Layout(Packed)]
             struct Point
@@ -129,6 +128,8 @@ public class AbiDocumentTests
         var field = Assert.Single(point.Fields);
         Assert.Equal("x", field.Name);
         Assert.Equal(new NamedTypeRef("f32"), field.Type);
+        Assert.Equal([new AttributeInfo("Layout")], point.Attributes);
+        Assert.Equal([new AttributeInfo("Foo")], field.Attributes);
     }
 
     [Theory]
@@ -193,6 +194,8 @@ public class AbiDocumentTests
         var add = Assert.Single(functions);
         var param = Assert.Single(add.Params);
         Assert.Equal("a", param.Name);
+        Assert.Equal([new AttributeInfo("Foo")], add.Attributes);
+        Assert.Equal([new AttributeInfo("Bar")], param.Attributes);
     }
 
     [Fact]

@@ -64,7 +64,7 @@ public class AbiResolverTests
         var file = AbiDocument.ParseStrict("""
             struct S
             {
-                self: S;
+                inner: S;
             }
             """);
 
@@ -162,4 +162,33 @@ public class AbiResolverTests
         var handlers = Assert.Single(resolved.Structs);
         Assert.Equal("Handlers", handlers.Name);
     }
+
+    [Theory]
+    [InlineData("[Foo] struct S { x: i32; }", "struct 'S' has unknown attribute 'Foo'")]
+    [InlineData("struct S { [Foo] x: i32; }", "struct 'S' field 'x' has unknown attribute 'Foo'")]
+    [InlineData("[Foo] fn f();", "function 'f' has unknown attribute 'Foo'")]
+    [InlineData("fn f([Foo] x: i32);", "function 'f' parameter 'x' has unknown attribute 'Foo'")]
+    [InlineData("struct S { cb: fn*([Foo] x: i32); }", "struct 'S' field 'cb' parameter 'x' has unknown attribute 'Foo'")]
+    public void RejectsUnknownAttributes(string source, string message)
+    {
+        var ex = Assert.Throws<AbiSemanticException>(() => AbiResolver.Resolve(AbiDocument.ParseStrict(source)));
+
+        Assert.Equal(message, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("struct int { x: i32; }")]
+    [InlineData("struct S { int: i32; }")]
+    [InlineData("struct S { self: i32; }")]
+    [InlineData("fn register();")]
+    [InlineData("fn f(default: i32);")]
+    [InlineData("fn f() -> fn*(default: i32);")]
+    public void RejectsNamesThatCannotBeEscaped(string source)
+        => Assert.Throws<AbiSemanticException>(() => AbiResolver.Resolve(AbiDocument.ParseStrict(source)));
+
+    [Theory]
+    [InlineData("struct Empty { }")]
+    [InlineData("struct i32 { x: f32; }")]
+    public void RejectsEmptyStructsAndStructsNamedAfterPrimitives(string source)
+        => Assert.Throws<AbiSemanticException>(() => AbiResolver.Resolve(AbiDocument.ParseStrict(source)));
 }
