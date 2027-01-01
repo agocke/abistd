@@ -9,6 +9,8 @@ public static class AbiResolver
 {
     public static AbiFile Resolve(AbiFile file)
     {
+        ValidateDeclarations(file);
+
         var byName = new Dictionary<string, StructInfo>();
         foreach (var s in file.Structs)
         {
@@ -89,6 +91,84 @@ public static class AbiResolver
         }
 
         return new AbiFile(sorted, file.Functions);
+    }
+
+    /// <summary>Rejects declarations that parse but that some backend can't represent faithfully.</summary>
+    private static void ValidateDeclarations(AbiFile file)
+    {
+        foreach (var s in file.Structs)
+        {
+            var owner = $"struct '{s.Name}'";
+            CheckName(s.Name, owner);
+            CheckAttributes(s.Attributes, owner);
+
+            if (PrimitiveTypes.Names.Contains(s.Name))
+            {
+                throw new AbiSemanticException($"{owner} has the same name as a primitive type");
+            }
+
+            // Zero bytes in Rust and GNU C, one byte in C++ and C#, and not valid ISO C at all.
+            if (s.Fields.Count == 0)
+            {
+                throw new AbiSemanticException($"{owner} has no fields; empty structs have no portable layout");
+            }
+
+            foreach (var field in s.Fields)
+            {
+                var description = $"{owner} field '{field.Name}'";
+                CheckName(field.Name, description);
+                CheckAttributes(field.Attributes, description);
+                CheckType(field.Type, description);
+            }
+        }
+
+        foreach (var fn in file.Functions)
+        {
+            var owner = $"function '{fn.Name}'";
+            CheckName(fn.Name, owner);
+            CheckAttributes(fn.Attributes, owner);
+            CheckSignature(fn.Params, fn.ReturnType, owner);
+        }
+    }
+
+    private static void CheckSignature(IReadOnlyList<ParamInfo> parameters, TypeRef? returnType, string owner)
+    {
+        foreach (var param in parameters)
+        {
+            var description = $"{owner} parameter '{param.Name}'";
+            CheckName(param.Name, description);
+            CheckAttributes(param.Attributes, description);
+            CheckType(param.Type, description);
+        }
+
+        if (returnType is not null)
+        {
+            CheckType(returnType, $"{owner} return type");
+        }
+    }
+
+    private static void CheckType(TypeRef type, string owner)
+    {
+        if (type is FunctionPointerTypeRef fnPtr)
+        {
+            CheckSignature(fnPtr.Params, fnPtr.ReturnType, owner);
+        }
+    }
+
+    private static void CheckName(string name, string description)
+    {
+        if (ReservedNames.Unescapable.Contains(name))
+        {
+            throw new AbiSemanticException($"{description} uses a name that is reserved in C or Rust");
+        }
+    }
+
+    private static void CheckAttributes(IReadOnlyList<AttributeInfo> attributes, string description)
+    {
+        if (attributes.Count > 0)
+        {
+            throw new AbiSemanticException($"{description} has unknown attribute '{attributes[0].Name}'");
+        }
     }
 
     private static bool IsKnownType(TypeRef type, IReadOnlyDictionary<string, StructInfo> byName) => type switch

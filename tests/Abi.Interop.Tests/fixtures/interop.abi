@@ -1,0 +1,73 @@
+// Implemented by every callee and exercised by every caller. Each struct is
+// chosen for how it is passed, not for what it means.
+
+// Two floats: one SSE register on x86-64.
+struct Point
+{
+    x: f32;
+    y: f32;
+}
+
+// Nested, 16 bytes.
+struct Line
+{
+    a: Point;
+    b: Point;
+}
+
+// An integer and a float sharing one register.
+struct Small
+{
+    id: i32;
+    weight: f32;
+}
+
+// Internal and trailing padding, and too big for registers.
+struct Large
+{
+    tag: u8;
+    value: f64;
+    count: i16;
+    total: u64;
+    last: u8;
+}
+
+// Bools on both sides of padding. `_a` collides with C#'s natural name for the storage of `a`.
+struct Flags
+{
+    a: bool;
+    n: i32;
+    _a: bool;
+}
+
+// Keywords in C# or Rust, but not in C.
+struct record
+{
+    type: i32;
+    class: u8;
+    match: i64;
+    ref: bool;
+}
+
+struct Callbacks
+{
+    dirty_false: fn*() -> bool;
+    and: fn*(a: bool, b: bool) -> bool;
+    flip_flags: fn*(f: Flags) -> Flags;
+    move_point: fn*(p: Point, dx: f32) -> Point;
+}
+
+// Returns false with garbage above the low byte, which the x86-64 and AArch64
+// ABIs allow. Callees define this one (and the callback) as returning u32.
+fn dirty_false() -> bool;
+fn negate(native: bool) -> bool;
+fn reverse_line(l: Line) -> Line;
+fn bump_small(s: Small) -> Small;
+fn bump_large(l: Large) -> Large;
+fn flip_flags(f: Flags) -> Flags;
+fn lock(in: record) -> record;
+// More integer arguments than there are registers, in every width.
+fn sum_ints(a: i8, b: u8, c: i16, d: u16, e: i32, f: u32, g: i64, h: u64) -> i64;
+fn get_callbacks() -> Callbacks;
+// Calls back into the caller; returns 0 on success or the number of the failing check.
+fn run_callbacks(c: Callbacks) -> i32;

@@ -37,15 +37,42 @@ public class CSharpGeneratorTests
     }
 
     [Fact]
-    public void MarksBoolFieldsWithExplicitOneByteMarshaling()
+    public void StoresBoolFieldsAsBytes()
     {
         var output = CSharpGenerator.Generate(new AbiFile(
             [new StructInfo("S", [new FieldInfo("flag", new NamedTypeRef("bool"))])],
             []),
             "s");
 
-        Assert.Contains("[MarshalAs(UnmanagedType.I1)]", output);
-        Assert.Contains("public bool flag;", output);
+        Assert.Contains("private byte _flag;", output);
+        Assert.Contains("public bool flag { readonly get => _flag != 0;", output);
+    }
+
+    [Fact]
+    public void BoolStorageNamesDoNotCollide()
+    {
+        var output = CSharpGenerator.Generate(new AbiFile(
+            [new StructInfo("S", [
+                new FieldInfo("a", new NamedTypeRef("bool")), new FieldInfo("_a", new NamedTypeRef("bool")),
+            ])],
+            []),
+            "s");
+
+        Assert.Contains("private byte __a;", output);
+        Assert.Contains("private byte ___a;", output);
+    }
+
+    [Fact]
+    public void WrapsFunctionsThatUseBool()
+    {
+        var output = CSharpGenerator.Generate(new AbiFile([], [new FunctionInfo("negate",
+            [new ParamInfo("value", new NamedTypeRef("bool"))], new NamedTypeRef("bool"))]),
+            "mylib");
+
+        Assert.Contains("public static bool negate(bool value)", output);
+        Assert.Contains("return native(value ? (byte)1 : (byte)0) != 0;", output);
+        Assert.Contains("[DllImport(\"mylib\", EntryPoint = \"negate\")]", output);
+        Assert.Contains("static extern byte native(byte value);", output);
     }
 
     [Fact]
@@ -94,6 +121,6 @@ public class CSharpGeneratorTests
             "handlers");
 
         Assert.Contains("public unsafe struct Handlers", output);
-        Assert.Contains("public delegate* unmanaged[Cdecl]<int, int, bool> on_click;", output);
+        Assert.Contains("public delegate* unmanaged[Cdecl]<int, int, byte> on_click;", output);
     }
 }

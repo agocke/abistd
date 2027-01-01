@@ -18,10 +18,10 @@ public static class RustGenerator
             }
 
             sb.AppendLine("#[repr(C)]");
-            sb.AppendLine($"pub struct {s.Name} {{");
+            sb.AppendLine($"pub struct {ReservedNames.EscapeRust(s.Name)} {{");
             foreach (var field in s.Fields)
             {
-                sb.AppendLine($"    pub {field.Name}: {MapType(field.Type)},");
+                sb.AppendLine($"    pub {ReservedNames.EscapeRust(field.Name)}: {MapType(field.Type)},");
             }
             sb.AppendLine("}");
             wroteAnything = true;
@@ -34,11 +34,12 @@ public static class RustGenerator
                 sb.AppendLine();
             }
 
-            sb.AppendLine("extern \"C\" {");
+            // Required by the 2024 edition; accepted by every edition since Rust 1.82.
+            sb.AppendLine("unsafe extern \"C\" {");
             foreach (var fn in file.Functions)
             {
-                var parameters = string.Join(", ", fn.Params.Select(p => $"{p.Name}: {MapType(p.Type)}"));
-                sb.AppendLine($"    pub fn {fn.Name}({parameters}){ReturnSuffix(fn.ReturnType)};");
+                var parameters = string.Join(", ", fn.Params.Select(p => $"{ReservedNames.EscapeRust(p.Name)}: {MapType(p.Type)}"));
+                sb.AppendLine($"    pub fn {ReservedNames.EscapeRust(fn.Name)}({parameters}){ReturnSuffix(fn.ReturnType)};");
             }
             sb.AppendLine("}");
         }
@@ -72,6 +73,6 @@ public static class RustGenerator
         "f32" => "f32",
         "f64" => "f64",
         "bool" => "bool",
-        _ => type, // struct reference, validated by AbiResolver
+        _ => ReservedNames.EscapeRust(type), // struct reference, validated by AbiResolver
     };
 }
